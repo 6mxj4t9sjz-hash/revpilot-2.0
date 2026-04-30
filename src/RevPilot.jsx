@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import RivalIntelPage from "./RivalIntel.jsx";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -693,10 +694,11 @@ const NAV = [
   { id:"reports",   icon:"◑", label:"Reports"      },
   { id:"decisions", icon:"⬡", label:"Decisions"    },
   { id:"revos",     icon:"✦", label:"Revenue OS"   },
+  { id:"rivalintel",icon:"◎", label:"Rival Intel"  },
 ];
 
-const PAGE_TITLES = { dashboard:"Dashboard", pipeline:"Pipeline", proposals:"Proposals", funnel:"Funnel Audit", reports:"Revenue Reports", decisions:"Decision Intelligence", revos:"Revenue OS" };
-const PAGES = { dashboard:<DashboardPage/>, pipeline:<PipelinePage/>, proposals:<ProposalsPage/>, funnel:<FunnelPage/>, reports:<ReportsPage/>, decisions:<DecisionsPage/>, revos:<RevOsPage/> };
+const PAGE_TITLES = { dashboard:"Dashboard", pipeline:"Pipeline", proposals:"Proposals", funnel:"Funnel Audit", reports:"Revenue Reports", decisions:"Decision Intelligence", revos:"Revenue OS", rivalintel:"Rival Intel" };
+const PAGES = { dashboard:<DashboardPage/>, pipeline:<PipelinePage/>, proposals:<ProposalsPage/>, funnel:<FunnelPage/>, reports:<ReportsPage/>, decisions:<DecisionsPage/>, revos:<RevOsPage/>, rivalintel:<RivalIntelPage/> };
 
 export default function RevPilotPreview() {
   const [page, setPage] = useState("revos");
