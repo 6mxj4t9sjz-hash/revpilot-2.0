@@ -734,27 +734,27 @@ function LeadsPage() {
 
 // ── Tiered nav sections ──────────────────────────────────────────────────────
 const CORE_NAV = [
-  { id:"dashboard", icon:"◈", label:"Dashboard"  },
-  { id:"pipeline",  icon:"⊶", label:"Pipeline"   },
-  { id:"leads",     icon:"⊙", label:"Leads"       },
-  { id:"relay",     icon:"⇄", label:"Relay"       },
-  { id:"revos",     icon:"✦", label:"Revenue OS" },
+  { id:"dashboard", label:"Dashboard"  },
+  { id:"pipeline",  label:"Pipeline"   },
+  { id:"leads",     label:"Leads"      },
+  { id:"relay",     label:"Relay"      },
+  { id:"revos",     label:"Revenue OS" },
 ];
 const TOOLS_NAV = [
-  { id:"proposals", icon:"◻", label:"Proposals" },
+  { id:"proposals", label:"Proposals" },
 ];
 const INSIGHTS_NAV = [
-  { id:"decisions",  icon:"⬡", label:"Decisions"    },
-  { id:"funnel",     icon:"⌥", label:"Funnel Audit"  },
-  { id:"rivalintel", icon:"◎", label:"Rival Intel"   },
+  { id:"decisions",  label:"Decisions"    },
+  { id:"funnel",     label:"Funnel Audit"  },
+  { id:"rivalintel", label:"Rival Intel"   },
 ];
 const REPORTING_NAV = [
-  { id:"reports", icon:"◑", label:"Reports" },
+  { id:"reports", label:"Reports" },
 ];
 const SYSTEM_NAV = [
-  { id:"settings",     icon:"⊛", label:"Settings",     disabled:true },
-  { id:"integrations", icon:"⊕", label:"Integrations",  disabled:true },
-  { id:"team",         icon:"◐", label:"Team",           disabled:true },
+  { id:"settings",     icon:"⊛", label:"Settings",    disabled:true },
+  { id:"integrations",            label:"Integrations", disabled:true },
+  { id:"team",                    label:"Team",          disabled:true },
 ];
 
 const PAGE_TITLES = {
@@ -778,7 +778,8 @@ export default function RevPilotPreview() {
     <button key={n.id}
       className={`rp-nav-item${page===n.id?" active":""}${n.disabled?" rp-nav-disabled":""}`}
       onClick={() => !n.disabled && setPage(n.id)}>
-      <span className="rp-nav-icon">{n.icon}</span> {n.label}
+      {n.icon && <span className="rp-nav-icon">{n.icon}</span>}
+      {n.label}
     </button>
   ));
 
