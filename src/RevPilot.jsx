@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import RivalIntelPage from "./RivalIntel.jsx";
+import RelayPage from "./components/Relay.jsx";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -203,6 +204,19 @@ const css = `
   .rp-chat-input:focus { border-color: rgba(14,165,233,.4); }
 
   .rp-alert { padding: 9px 13px; border-radius: 8px; font-size: 12px; margin-bottom: 7px; line-height: 1.45; }
+
+  /* ── tiered sidebar sections ── */
+  .rp-nav-sep { height: 1px; background: var(--border); margin: 6px 12px; }
+  .rp-nav-group-label { font-size: 9px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; padding: 10px 18px 4px; display: block; }
+  .rp-nav-group-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 18px 4px; background: none; border: none; cursor: pointer; font-family: var(--ff-body); }
+  .rp-nav-group-label-inline { font-size: 9px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; }
+  .rp-nav-group-caret { font-size: 12px; color: var(--dim); transition: all .15s; }
+  .rp-nav-group-toggle:hover .rp-nav-group-label-inline,
+  .rp-nav-group-toggle:hover .rp-nav-group-caret { color: var(--muted); }
+  .rp-nav-item.rp-nav-disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+  /* ── relay panel: flush, no padding ── */
+  .rp-relay-panel { padding: 0 !important; }
 `;
 
 // ── Primitive components ──────────────────────────────────────────────────────
@@ -684,24 +698,90 @@ function RevOsPage() {
   );
 }
 
+function LeadsPage() {
+  return (
+    <div className="rp-fade">
+      <div style={{display:"flex",gap:10,marginBottom:18,alignItems:"center"}}>
+        <span className="rp-chip chip-sky">47 leads</span>
+        <span className="rp-chip chip-emerald">23 scoring ≥ 45</span>
+        <span style={{marginLeft:"auto",fontSize:11,color:"var(--muted)"}}>
+          Use <span style={{color:"var(--sky)"}}>Relay</span> to generate new leads with AI
+        </span>
+      </div>
+      <Card>
+        <table className="rp-table">
+          <thead><tr><th>Company</th><th>Contact</th><th>Value</th><th>Stage</th><th>Industry</th><th>Score</th><th>Priority</th></tr></thead>
+          <tbody>
+            {LEADS.map(l => (
+              <tr key={l.co}>
+                <td><strong>{l.co}</strong></td>
+                <td style={{color:"var(--muted)"}}>{l.contact}</td>
+                <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{l.val}</td>
+                <td><Tag color={l.stageColor}>{l.stage}</Tag></td>
+                <td style={{color:"var(--muted)"}}>{l.ind}</td>
+                <td><ScoreBar pct={l.score} color={l.score>=70?"var(--sky)":l.score>=50?"var(--amber)":"var(--rose)"} /></td>
+                <td><Tag color={l.priColor}>{l.pri}</Tag></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
+
 // ── Shell ──────────────────────────────────────────────────────────────────────
 
-const NAV = [
-  { id:"dashboard", icon:"◈", label:"Dashboard"    },
-  { id:"pipeline",  icon:"⊶", label:"Pipeline"     },
-  { id:"proposals", icon:"◻", label:"Proposals"    },
-  { id:"funnel",    icon:"⌥", label:"Funnel Audit" },
-  { id:"reports",   icon:"◑", label:"Reports"      },
-  { id:"decisions", icon:"⬡", label:"Decisions"    },
-  { id:"revos",     icon:"✦", label:"Revenue OS"   },
-  { id:"rivalintel",icon:"◎", label:"Rival Intel"  },
+// ── Tiered nav sections ──────────────────────────────────────────────────────
+const CORE_NAV = [
+  { id:"dashboard", icon:"◈", label:"Dashboard"  },
+  { id:"pipeline",  icon:"⊶", label:"Pipeline"   },
+  { id:"leads",     icon:"⊙", label:"Leads"       },
+  { id:"relay",     icon:"⇄", label:"Relay"       },
+  { id:"revos",     icon:"✦", label:"Revenue OS" },
+];
+const TOOLS_NAV = [
+  { id:"proposals", icon:"◻", label:"Proposals" },
+];
+const INSIGHTS_NAV = [
+  { id:"decisions",  icon:"⬡", label:"Decisions"    },
+  { id:"funnel",     icon:"⌥", label:"Funnel Audit"  },
+  { id:"rivalintel", icon:"◎", label:"Rival Intel"   },
+];
+const REPORTING_NAV = [
+  { id:"reports", icon:"◑", label:"Reports" },
+];
+const SYSTEM_NAV = [
+  { id:"settings",     icon:"⊛", label:"Settings",     disabled:true },
+  { id:"integrations", icon:"⊕", label:"Integrations",  disabled:true },
+  { id:"team",         icon:"◐", label:"Team",           disabled:true },
 ];
 
-const PAGE_TITLES = { dashboard:"Dashboard", pipeline:"Pipeline", proposals:"Proposals", funnel:"Funnel Audit", reports:"Revenue Reports", decisions:"Decision Intelligence", revos:"Revenue OS", rivalintel:"Rival Intel" };
-const PAGES = { dashboard:<DashboardPage/>, pipeline:<PipelinePage/>, proposals:<ProposalsPage/>, funnel:<FunnelPage/>, reports:<ReportsPage/>, decisions:<DecisionsPage/>, revos:<RevOsPage/>, rivalintel:<RivalIntelPage/> };
+const PAGE_TITLES = {
+  dashboard:"Dashboard", pipeline:"Pipeline", leads:"Leads", relay:"Relay",
+  proposals:"Proposals", funnel:"Funnel Audit", reports:"Revenue Reports",
+  decisions:"Decision Intelligence", revos:"Revenue OS", rivalintel:"Rival Intel",
+};
+const PAGES = {
+  dashboard: <DashboardPage/>, pipeline:  <PipelinePage/>,  leads:     <LeadsPage/>,
+  relay:     <RelayPage/>,     proposals: <ProposalsPage/>, funnel:    <FunnelPage/>,
+  reports:   <ReportsPage/>,   decisions: <DecisionsPage/>, revos:     <RevOsPage/>,
+  rivalintel:<RivalIntelPage/>,
+};
 
 export default function RevPilotPreview() {
   const [page, setPage] = useState("revos");
+  const [collapsed, setCollapsed] = useState({ tools: true, insights: true, reporting: true });
+  const toggle = key => setCollapsed(s => ({ ...s, [key]: !s[key] }));
+
+  const renderNav = items => items.map(n => (
+    <button key={n.id}
+      className={`rp-nav-item${page===n.id?" active":""}${n.disabled?" rp-nav-disabled":""}`}
+      onClick={() => !n.disabled && setPage(n.id)}>
+      <span className="rp-nav-icon">{n.icon}</span> {n.label}
+    </button>
+  ));
+
   return (
     <>
       <style>{css}</style>
@@ -712,18 +792,64 @@ export default function RevPilotPreview() {
             <div className="rp-logo-icon">⚡</div>
             Rev<span style={{color:"var(--sky)"}}>Pilot</span>
           </div>
-          <nav className="rp-nav">
-            {NAV.map(n => (
-              <button key={n.id} className={`rp-nav-item${page===n.id?" active":""}`} onClick={() => setPage(n.id)}>
-                <span className="rp-nav-icon">{n.icon}</span> {n.label}
+
+          {/* Scrollable nav area */}
+          <div style={{flex:1,overflowY:"auto"}}>
+
+            {/* CORE — always expanded */}
+            <div>
+              <span className="rp-nav-group-label">Core</span>
+              <nav className="rp-nav">{renderNav(CORE_NAV)}</nav>
+            </div>
+
+            <div className="rp-nav-sep" />
+
+            {/* TOOLS — collapsible */}
+            <div>
+              <button className="rp-nav-group-toggle" onClick={() => toggle("tools")}>
+                <span className="rp-nav-group-label-inline">Tools</span>
+                <span className="rp-nav-group-caret">{collapsed.tools ? "›" : "⌄"}</span>
               </button>
-            ))}
-          </nav>
+              {!collapsed.tools && <nav className="rp-nav">{renderNav(TOOLS_NAV)}</nav>}
+            </div>
+
+            <div className="rp-nav-sep" />
+
+            {/* INSIGHTS — collapsible */}
+            <div>
+              <button className="rp-nav-group-toggle" onClick={() => toggle("insights")}>
+                <span className="rp-nav-group-label-inline">Insights</span>
+                <span className="rp-nav-group-caret">{collapsed.insights ? "›" : "⌄"}</span>
+              </button>
+              {!collapsed.insights && <nav className="rp-nav">{renderNav(INSIGHTS_NAV)}</nav>}
+            </div>
+
+            <div className="rp-nav-sep" />
+
+            {/* REPORTING — collapsible */}
+            <div>
+              <button className="rp-nav-group-toggle" onClick={() => toggle("reporting")}>
+                <span className="rp-nav-group-label-inline">Reporting</span>
+                <span className="rp-nav-group-caret">{collapsed.reporting ? "›" : "⌄"}</span>
+              </button>
+              {!collapsed.reporting && <nav className="rp-nav">{renderNav(REPORTING_NAV)}</nav>}
+            </div>
+
+            <div className="rp-nav-sep" />
+
+            {/* SYSTEM — placeholder items, always visible but disabled */}
+            <div>
+              <span className="rp-nav-group-label">System</span>
+              <nav className="rp-nav">{renderNav(SYSTEM_NAV)}</nav>
+            </div>
+
+          </div>{/* end scrollable nav */}
+
           <div className="rp-sidebar-footer">
             <div className="rp-ai-badge">
               <div className="rp-ai-dot" />
               <div>
-                <div style={{fontWeight:600,fontSize:11}}>GPT-4o Active</div>
+                <div style={{fontWeight:600,fontSize:11}}>Claude Active</div>
                 <div style={{color:"rgba(167,139,250,.55)",marginTop:1,fontSize:10}}>AI copilot ready</div>
               </div>
             </div>
@@ -740,7 +866,8 @@ export default function RevPilotPreview() {
               <span className="rp-chip chip-violet">✦ AI On</span>
             </div>
           </div>
-          <div className="rp-content">
+          {/* rp-relay-panel removes padding so Relay renders flush */}
+          <div className={`rp-content${page==="relay"?" rp-relay-panel":""}`}>
             {PAGES[page]}
           </div>
         </div>
