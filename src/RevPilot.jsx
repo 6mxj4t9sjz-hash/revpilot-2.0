@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import RivalIntelPage from "./RivalIntel.jsx";
 import RelayPage from "./components/Relay.jsx";
+import { ai, hasKey, parseJSON } from "./utils/ai.js";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -34,7 +35,6 @@ const css = `
     overflow: hidden;
   }
 
-  /* ── sidebar ── */
   .rp-sidebar {
     width: 214px; flex-shrink: 0;
     background: var(--surface);
@@ -79,7 +79,6 @@ const css = `
   @keyframes rp-pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
   .rp-ai-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--violet); animation: rp-pulse 2s infinite; flex-shrink:0; }
 
-  /* ── main ── */
   .rp-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
   .rp-topbar {
     display: flex; align-items: center; justify-content: space-between;
@@ -97,16 +96,13 @@ const css = `
   .chip-violet { background: var(--violet-dim); color: #a78bfa; border: 1px solid rgba(139,92,246,.2); }
   .chip-amber { background: rgba(245,158,11,.1); color: var(--amber); border: 1px solid rgba(245,158,11,.2); }
 
-  /* ── content ── */
   .rp-content { flex: 1; overflow-y: auto; padding: 22px 26px; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
   .rp-content::-webkit-scrollbar { width: 5px; }
   .rp-content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
 
-  /* ── fade in ── */
   @keyframes rp-fade { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:none} }
   .rp-fade { animation: rp-fade .22s ease; }
 
-  /* ── card ── */
   .rp-card {
     background: rgba(255,255,255,.025); border: 1px solid var(--border);
     border-radius: 12px; padding: 18px 20px;
@@ -116,23 +112,19 @@ const css = `
     color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 13px;
   }
 
-  /* ── grids ── */
   .g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; margin-bottom: 18px; }
   .g3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin-bottom: 18px; }
   .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 18px; }
 
-  /* ── stat ── */
   .rp-stat { background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
   .rp-stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 7px; }
   .rp-stat-val { font-family: var(--ff-display); font-size: 25px; font-weight: 800; letter-spacing: -.03em; margin-bottom: 3px; }
   .rp-stat-sub { font-size: 11px; color: var(--muted); }
   .up { color: var(--emerald); } .down { color: var(--rose); }
 
-  /* ── score bar ── */
   .rp-bar-wrap { height: 4px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
   .rp-bar-fill { height: 100%; border-radius: 99px; }
 
-  /* ── table ── */
   .rp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .rp-table thead th { text-align: left; padding: 7px 11px; color: var(--dim); font-weight: 500; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border); }
   .rp-table tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
@@ -140,10 +132,8 @@ const css = `
   .rp-table tbody tr:hover { background: rgba(255,255,255,.02); }
   .rp-table tbody td { padding: 9px 11px; vertical-align: middle; }
 
-  /* ── tag ── */
   .rp-tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; font-family: var(--ff-mono); letter-spacing: .04em; }
 
-  /* ── btn ── */
   .rp-btn {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
@@ -151,15 +141,15 @@ const css = `
   }
   .btn-sky { background: var(--sky); color: #fff; }
   .btn-sky:hover { background: #38bdf8; }
+  .btn-sky:disabled { opacity: .5; cursor: not-allowed; }
   .btn-ghost { background: rgba(255,255,255,.05); color: var(--muted); border: 1px solid var(--border2); }
   .btn-ghost:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  .btn-ghost:disabled { opacity: .5; cursor: not-allowed; }
 
-  /* ── tabs ── */
   .rp-tab-row { display: flex; gap: 2px; margin-bottom: 18px; background: rgba(255,255,255,.03); border-radius: 10px; padding: 3px; width: fit-content; }
   .rp-tab { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--muted); font-family: var(--ff-body); transition: all .15s; }
   .rp-tab.active { background: rgba(255,255,255,.07); color: #fff; }
 
-  /* ── chat ── */
   .rp-chat-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 11px; height: 260px; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
   .rp-msg { display: flex; gap: 9px; }
   .rp-msg-user { flex-direction: row-reverse; }
@@ -175,23 +165,18 @@ const css = `
   .rp-typing span:nth-child(2) { animation-delay: .2s; }
   .rp-typing span:nth-child(3) { animation-delay: .4s; }
 
-  /* ── expand row ── */
   .rp-expand { background: rgba(14,165,233,.03); border-top: 1px solid rgba(14,165,233,.1); }
   .rp-expand td { padding: 14px 18px !important; }
 
-  /* ── proposal card ── */
-  .rp-prop { background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: 10px; padding: 15px; cursor: pointer; transition: all .15s; margin-bottom: 9px; }
+  .rp-prop { background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: 10px; padding: 15px; cursor: default; transition: all .15s; margin-bottom: 9px; }
   .rp-prop:hover { border-color: var(--border2); background: rgba(255,255,255,.04); }
   .rp-prop-title { font-family: var(--ff-display); font-size: 14px; font-weight: 700; margin-bottom: 3px; }
   .rp-prop-meta { font-size: 11px; color: var(--muted); }
 
-  /* ── funnel item ── */
   .rp-fi { background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: 7px; padding: 9px 13px; font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 6px; }
 
-  /* ── decision card ── */
   .rp-dc { background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin-bottom: 10px; }
 
-  /* ── bar chart (CSS) ── */
   .rp-barchart { display: flex; gap: 10px; align-items: flex-end; height: 110px; padding: 0 2px; }
   .rp-bc-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
   .rp-bc-bar { width: 100%; border-radius: 4px 4px 0 0; }
@@ -205,7 +190,6 @@ const css = `
 
   .rp-alert { padding: 9px 13px; border-radius: 8px; font-size: 12px; margin-bottom: 7px; line-height: 1.45; }
 
-  /* ── tiered sidebar sections ── */
   .rp-nav-sep { height: 1px; background: var(--border); margin: 6px 12px; }
   .rp-nav-group-label { font-size: 9px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; padding: 10px 18px 4px; display: block; }
   .rp-nav-group-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 18px 4px; background: none; border: none; cursor: pointer; font-family: var(--ff-body); }
@@ -215,9 +199,40 @@ const css = `
   .rp-nav-group-toggle:hover .rp-nav-group-caret { color: var(--muted); }
   .rp-nav-item.rp-nav-disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
 
-  /* ── relay panel: flush, no padding ── */
   .rp-relay-panel { padding: 0 !important; }
+
+  .rp-err { margin-top: 8px; padding: 8px 12px; border-radius: 7px; font-size: 11px; color: #f43f5e; background: rgba(244,63,94,.08); border: 1px solid rgba(244,63,94,.18); }
+  .rp-no-key { padding: 10px 14px; border-radius: 8px; background: rgba(244,63,94,.08); border: 1px solid rgba(244,63,94,.2); font-size: 12px; color: #f43f5e; line-height: 1.6; margin-bottom: 14px; }
+
+  @keyframes rp-spin { to { transform: rotate(360deg); } }
+  .rp-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.15); border-top-color: currentColor; border-radius: 50%; animation: rp-spin .65s linear infinite; flex-shrink: 0; }
+
+  .rp-email-modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .rp-email-modal-inner { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; width: 100%; max-width: 520px; overflow: hidden; }
+
+  .rp-gen-bar { display: flex; gap: 9px; align-items: center; padding: 12px 14px; background: rgba(14,165,233,.04); border: 1px solid rgba(14,165,233,.15); border-radius: 10px; margin-bottom: 14px; }
+  .rp-select { background: rgba(255,255,255,.05); border: 1px solid var(--border2); border-radius: 7px; padding: 7px 11px; color: var(--text); font-family: var(--ff-body); font-size: 13px; outline: none; cursor: pointer; }
+  .rp-select option { background: #111827; }
 `;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+const parseVal = (s) => parseFloat(String(s).replace(/[^0-9.]/g, "")) || 0;
+const fmtVal   = (n) => n >= 1e6 ? `£${(n / 1e6).toFixed(2)}M` : n >= 1000 ? `£${Math.round(n / 1000)}K` : `£${n}`;
+
+function Spinner() {
+  return <span className="rp-spinner" />;
+}
+
+function NoKeyWarning() {
+  return (
+    <div className="rp-no-key">
+      <strong>API key not configured.</strong> Add{" "}
+      <code style={{ fontFamily: "var(--ff-mono)", background: "rgba(255,255,255,.06)", padding: "1px 5px", borderRadius: 3 }}>VITE_ANTHROPIC_API_KEY</code>
+      {" "}to your <code style={{ fontFamily: "var(--ff-mono)", background: "rgba(255,255,255,.06)", padding: "1px 5px", borderRadius: 3 }}>.env</code> file and restart the dev server.
+    </div>
+  );
+}
 
 // ── Primitive components ──────────────────────────────────────────────────────
 
@@ -254,175 +269,480 @@ const Stat = ({ label, value, sub, subColor, valueColor, children }) => (
 const Card = ({ children, style }) => <div className="rp-card" style={style}>{children}</div>;
 const CardTitle = ({ children }) => <div className="rp-card-title">{children}</div>;
 
+// ── Seed data ─────────────────────────────────────────────────────────────────
+
+const INITIAL_LEADS = [
+  { co:"Finbridge Capital", contact:"Marcus Webb",    val:"£240,000", stage:"NEGOTIATION", stageColor:"emerald", ind:"Finance",    score:87, pri:"URGENT", priColor:"rose"  },
+  { co:"Synthex Labs",      contact:"Priya Nair",     val:"£185,000", stage:"PROPOSAL",    stageColor:"violet",  ind:"Tech & SaaS", score:79, pri:"HIGH",   priColor:"sky"   },
+  { co:"Acme Technologies", contact:"Sarah Chen",     val:"£120,000", stage:"QUALIFY",     stageColor:"amber",   ind:"Tech & SaaS", score:71, pri:"MED",    priColor:"amber" },
+  { co:"Orbital SaaS",      contact:"Jonah Freed",    val:"£98,000",  stage:"QUALIFY",     stageColor:"amber",   ind:"Tech & SaaS", score:58, pri:"MED",    priColor:"amber" },
+  { co:"Meridian Health",   contact:"Dr. Adaeze Obi", val:"£67,000",  stage:"PROSPECT",    stageColor:"rose",    ind:"Healthcare",  score:44, pri:"LOW",    priColor:"ghost" },
+];
+
+const INITIAL_PROPOSALS = [
+  { id:1, title:"Enterprise CRM Integration — Finbridge Capital", meta:"Generated 2h ago · Marcus Webb · £240,000", body:"This proposal outlines a comprehensive enterprise CRM integration designed to unify Finbridge's client data across 7 business units, reducing reconciliation overhead by an estimated 40%. Our platform offers real-time data sync, role-based access controls, and a dedicated implementation team to ensure zero downtime migration.", emailBody:"Hi Marcus,\n\nPlease find attached our proposal for the enterprise CRM integration. We're excited about the opportunity to streamline Finbridge's data infrastructure.\n\nHappy to walk through the details on a call this week.\n\nBest,", hasEmail:true },
+  { id:2, title:"API Platform Proposal — Synthex Labs",           meta:"Generated yesterday · Priya Nair · £185,000",  body:"Synthex requires a developer-first integration layer supporting real-time webhook delivery, OAuth2 authentication, and enterprise-grade SLA guarantees across their microservices architecture. This proposal details our API platform capabilities, including 99.99% uptime SLA, sub-50ms latency, and dedicated developer support.", emailBody:null, hasEmail:false },
+  { id:3, title:"Data Analytics Suite — Acme Technologies",       meta:"Generated 3 days ago · Sarah Chen · £120,000", body:"A full data analytics implementation with real-time dashboards, predictive modelling, and automated reporting pipelines tailored to Acme's existing Snowflake infrastructure. Includes 90-day onboarding, training sessions, and a custom KPI framework aligned to Acme's growth targets.", emailBody:null, hasEmail:false },
+];
+
+const INITIAL_REPORTS = [{
+  id: 1,
+  title: "Q2 2025 Revenue Performance",
+  generated: "1 day ago",
+  wins: ["Closed Finbridge at £240K, 8% above target", "Pipeline grew 31% QoQ in SaaS vertical", "Demo-to-proposal conversion improved to 67%"],
+  risks: ["4 deals >60d stalled with no next step", "Healthcare vertical underperforming by 28%", "Average deal cycle extended by 12 days"],
+  summary: "Strong SaaS momentum offsets healthcare drag. Q3 priority: accelerate 4 stalled enterprise deals and reactivate Meridian Health with a refreshed ROI narrative.",
+}];
+
+const INITIAL_DECISIONS = [
+  { rank:1, type:"PRIORITISE", typeColor:"var(--rose)",   bc:"rgba(244,63,94,.18)",   title:"Close Finbridge Capital This Week",  ev:"£196K", evColor:"var(--emerald)", rationale:"Deal is in negotiation at 82% close probability. Every week of delay risks competitive displacement. Fast-track legal review." },
+  { rank:2, type:"QUICK WIN",  typeColor:"var(--emerald)",bc:"rgba(16,185,129,.15)",  title:"Expand Orbital SaaS Seat Count",     ev:"£28K",  evColor:"var(--emerald)", rationale:"Existing customer with expansion signals. Offer a 3-seat add-on with a 10% loyalty discount. Single email to close." },
+  { rank:3, type:"ADVANCE",    typeColor:"#a78bfa",       bc:"rgba(139,92,246,.15)",  title:"Accelerate Synthex Labs Proposal",   ev:"£146K", evColor:"var(--emerald)", rationale:"Proposal open 5 days. Book a technical call to address integration blockers before a competing vendor gains traction." },
+  { rank:4, type:"REVIVE",     typeColor:"var(--amber)",  bc:"rgba(245,158,11,.15)",  title:"Re-engage Meridian Health",          ev:"£29K",  evColor:"var(--amber)",   rationale:"Score is low at 44 but deal value warrants re-engagement. Send a healthcare-specific ROI case study." },
+];
+
+const INITIAL_AUDIT = {
+  score: 64,
+  leaks: [
+    "🔴 Hero CTA fold placement causes 38% drop-off on mobile — move above scroll line",
+    "🟡 Pricing page lacks urgency signals — add time-limited social proof banner",
+    "🟡 Demo form has 9 fields — reduce to 4 to increase completion by ~60%",
+  ],
+  trustGaps: [
+    "No visible security badges near payment step — add SOC 2 and GDPR logos",
+    "Testimonials lack role/company specificity — replace with named case studies",
+  ],
+  abTests: [
+    '🧪 Test headline: "Ship in 24h" vs "Enterprise-ready in one week"',
+    '🧪 Test sticky vs inline CTA — predicted +12% demo bookings',
+    '🧪 Remove navigation from landing page — reduces exit rate by est. 22%',
+  ],
+  ctaImprovements: [
+    'Replace "Learn More" with "See a live demo in 2 min" — specificity drives clicks',
+    'Add micro-copy beneath CTA: "No credit card · Setup in 5 minutes"',
+  ],
+};
+
+// ── CSV → scored leads ────────────────────────────────────────────────────────
+
+async function scoreLeadsFromCSV(csvText) {
+  const text = await ai(
+    `You are a sales scoring expert. Parse a CSV of leads and score each one.
+Return ONLY a valid JSON array — no markdown, no extra text.
+Each object must have: co, contact, val (formatted as "£X,XXX"), stage (UPPERCASE), stageColor (emerald for Negotiation/Closed Won, violet for Proposal, amber for Qualify/Discovery, rose for Prospect/Lead), ind, score (integer 0–100), pri (URGENT/HIGH/MED/LOW), priColor (rose for URGENT, sky for HIGH, amber for MED, ghost for LOW).
+Score based on: deal stage weight (Negotiation=90+, Proposal=70-85, Qualify=50-70, Prospect=30-50), deal value (higher = higher score), and industry fit for B2B SaaS.
+Set priority: score 80+→URGENT, 60-79→HIGH, 40-59→MED, below 40→LOW.`,
+    `Score these leads:\n\n${csvText}`,
+    2000
+  );
+  return parseJSON(text);
+}
+
 // ── Pages ─────────────────────────────────────────────────────────────────────
 
-function DashboardPage() {
+function DashboardPage({ leads }) {
+  const totalEV   = leads.reduce((s, l) => s + parseVal(l.val), 0);
+  const avgScore  = leads.length ? Math.round(leads.reduce((s, l) => s + l.score, 0) / leads.length) : 0;
+  const stalled   = leads.filter(l => l.score < 50);
+  const stalledEV = stalled.reduce((s, l) => s + parseVal(l.val), 0);
+  const topLeads  = [...leads].sort((a, b) => b.score - a.score).slice(0, 5);
+
+  const urgentActions = leads
+    .filter(l => l.pri === "URGENT" || l.pri === "HIGH")
+    .slice(0, 4)
+    .map(l => {
+      if (l.pri === "URGENT") return { c:"var(--rose)", bg:"rgba(244,63,94,.06)", b:"rgba(244,63,94,.15)", icon:"⚠", title:`STALLED — ${l.co}`, body:`Score ${l.score}. Prioritise immediately — deal at risk of going cold.` };
+      return { c:"var(--sky)", bg:"rgba(14,165,233,.06)", b:"rgba(14,165,233,.15)", icon:"→", title:`FOLLOW UP — ${l.co}`, body:`${l.stage} stage. Book next step to keep momentum.` };
+    });
+
   return (
     <div className="rp-fade">
       <div className="g4">
-        <Stat label="Pipeline EV" value="£1.24M" sub="↑ 18% vs last quarter" subColor="var(--emerald)" valueColor="var(--sky)" />
-        <Stat label="Active Leads" value="47" sub="↑ 6 this week" subColor="var(--emerald)" />
-        <Stat label="Avg Lead Score" value={<>63<span style={{fontSize:13,color:"var(--muted)"}}>/100</span></>} sub="Pipeline health: Good" />
-        <Stat label="Missed Revenue" value="£340K" sub="4 deals stalled >30d" subColor="var(--rose)" valueColor="var(--rose)" />
+        <Stat label="Pipeline EV" value={fmtVal(totalEV)} sub={`${leads.length} active leads`} valueColor="var(--sky)" />
+        <Stat label="Active Leads" value={leads.length} sub={`${leads.filter(l=>l.score>=70).length} scoring ≥ 70`} subColor="var(--emerald)" />
+        <Stat label="Avg Lead Score" value={<>{avgScore}<span style={{fontSize:13,color:"var(--muted)"}}>/100</span></>} sub={avgScore >= 65 ? "Pipeline health: Good" : avgScore >= 45 ? "Pipeline health: Fair" : "Pipeline health: At risk"} />
+        <Stat label="At-Risk Revenue" value={fmtVal(stalledEV)} sub={`${stalled.length} deals scoring < 50`} subColor="var(--rose)" valueColor="var(--rose)" />
       </div>
       <div className="g2">
         <Card>
           <CardTitle>Top Opportunities</CardTitle>
-          <table className="rp-table">
-            <thead><tr><th>Company</th><th>Value</th><th>Score</th><th>Stage</th></tr></thead>
-            <tbody>
-              {[
-                ["Finbridge Capital","£240K",87,"NEGOTIATE","emerald"],
-                ["Synthex Labs","£185K",79,"PROPOSAL","violet"],
-                ["Acme Technologies","£120K",71,"QUALIFY","amber"],
-                ["Orbital SaaS","£98K",58,"QUALIFY","amber"],
-                ["Meridian Health","£67K",44,"PROSPECT","rose"],
-              ].map(([co,val,score,stage,stageColor]) => (
-                <tr key={co}>
-                  <td>{co}</td>
-                  <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{val}</td>
-                  <td><ScoreBar pct={score} color={score>=70?"var(--sky)":score>=50?"var(--amber)":"var(--rose)"} /></td>
-                  <td><Tag color={stageColor}>{stage}</Tag></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {topLeads.length === 0
+            ? <p style={{fontSize:12,color:"var(--muted)"}}>No leads yet — import a CSV in Pipeline.</p>
+            : (
+              <table className="rp-table">
+                <thead><tr><th>Company</th><th>Value</th><th>Score</th><th>Stage</th></tr></thead>
+                <tbody>
+                  {topLeads.map(l => (
+                    <tr key={l.co}>
+                      <td>{l.co}</td>
+                      <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{l.val}</td>
+                      <td><ScoreBar pct={l.score} color={l.score>=70?"var(--sky)":l.score>=50?"var(--amber)":"var(--rose)"} /></td>
+                      <td><Tag color={l.stageColor}>{l.stage}</Tag></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
+          }
         </Card>
         <Card>
           <CardTitle>Urgent Actions</CardTitle>
-          {[
-            { c:"var(--rose)",  bg:"rgba(244,63,94,.06)",  b:"rgba(244,63,94,.15)",  icon:"⚠", title:"STALLED — Finbridge Capital",  body:"No activity in 18 days. Send contract summary to Marcus Webb." },
-            { c:"var(--sky)",   bg:"rgba(14,165,233,.06)", b:"rgba(14,165,233,.15)", icon:"→", title:"FOLLOW UP — Synthex Labs",       body:"Proposal sent 5d ago. Schedule a technical deep-dive call." },
-            { c:"var(--emerald)",bg:"rgba(16,185,129,.06)",b:"rgba(16,185,129,.15)", icon:"✓", title:"QUICK WIN — Orbital SaaS",       body:"Expansion opportunity. Offer 3-seat add-on to existing deal." },
-            { c:"var(--amber)", bg:"rgba(245,158,11,.06)", b:"rgba(245,158,11,.15)", icon:"◉", title:"REVIVE — Meridian Health",        body:"Low score but high value. Re-engage with ROI case study." },
-          ].map(({ c,bg,b,icon,title,body }) => (
-            <div key={title} className="rp-alert" style={{background:bg,border:`1px solid ${b}`,marginBottom:7}}>
-              <div style={{fontSize:12,fontWeight:600,color:c,marginBottom:3}}>{icon} {title}</div>
-              <div style={{fontSize:12,color:"var(--muted)"}}>{body}</div>
-            </div>
-          ))}
+          {urgentActions.length === 0
+            ? <p style={{fontSize:12,color:"var(--muted)"}}>No urgent actions — pipeline looks healthy.</p>
+            : urgentActions.map(({ c,bg,b,icon,title,body }) => (
+              <div key={title} className="rp-alert" style={{background:bg,border:`1px solid ${b}`,marginBottom:7}}>
+                <div style={{fontSize:12,fontWeight:600,color:c,marginBottom:3}}>{icon} {title}</div>
+                <div style={{fontSize:12,color:"var(--muted)"}}>{body}</div>
+              </div>
+            ))
+          }
         </Card>
       </div>
     </div>
   );
 }
 
-const LEADS = [
-  { co:"Finbridge Capital", contact:"Marcus Webb",  val:"£240,000", stage:"NEGOTIATION", stageColor:"emerald", ind:"Finance",    score:87, pri:"URGENT", priColor:"rose"  },
-  { co:"Synthex Labs",      contact:"Priya Nair",   val:"£185,000", stage:"PROPOSAL",    stageColor:"violet",  ind:"Tech & SaaS", score:79, pri:"HIGH",   priColor:"sky"   },
-  { co:"Acme Technologies", contact:"Sarah Chen",   val:"£120,000", stage:"QUALIFY",     stageColor:"amber",   ind:"Tech & SaaS", score:71, pri:"MED",    priColor:"amber" },
-  { co:"Orbital SaaS",      contact:"Jonah Freed",  val:"£98,000",  stage:"QUALIFY",     stageColor:"amber",   ind:"Tech & SaaS", score:58, pri:"MED",    priColor:"amber" },
-  { co:"Meridian Health",   contact:"Dr. Adaeze Obi",val:"£67,000", stage:"PROSPECT",    stageColor:"rose",    ind:"Healthcare",  score:44, pri:"LOW",    priColor:"ghost" },
-];
+function PipelinePage({ leads, setLeads }) {
+  const [expanded, setExpanded]   = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [importErr, setImportErr] = useState("");
+  const fileRef = useRef(null);
 
-const INSIGHTS = [
-  { action:"Send contract redline summary and schedule signing call this week.", ai:"High-value FinTech deal in late stage. Procurement cycle risk — get legal aligned before month-end.", ev:"£196,800" },
-  { action:"Book a technical deep-dive to address integration concerns.", ai:"SaaS company evaluating 3 vendors. Differentiate on API flexibility and onboarding speed.", ev:"£146,150" },
-];
+  const handleFile = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setImporting(true);
+    setImportErr("");
+    try {
+      const text = await file.text();
+      const scored = await scoreLeadsFromCSV(text);
+      setLeads(scored);
+      setExpanded(null);
+    } catch (err) {
+      setImportErr(err.message);
+    }
+    setImporting(false);
+    e.target.value = "";
+  };
 
-function PipelinePage() {
-  const [expanded, setExpanded] = useState(null);
+  const clearAll = () => {
+    if (window.confirm("Clear all leads? This cannot be undone.")) {
+      setLeads([]);
+      setExpanded(null);
+    }
+  };
+
   return (
     <div className="rp-fade">
+      <input ref={fileRef} type="file" accept=".csv,.txt" style={{display:"none"}} onChange={handleFile} />
       <div style={{display:"flex",gap:10,marginBottom:18,alignItems:"center"}}>
-        <button className="rp-btn btn-sky">⬆ Import CSV</button>
-        <button className="rp-btn btn-ghost">🗑 Clear All</button>
+        <button className="rp-btn btn-sky" disabled={importing} onClick={() => fileRef.current?.click()}>
+          {importing ? <><Spinner /> Scoring…</> : "⬆ Import CSV"}
+        </button>
+        <button className="rp-btn btn-ghost" onClick={clearAll} disabled={leads.length === 0}>🗑 Clear All</button>
         <div style={{marginLeft:"auto",display:"flex",gap:8}}>
-          <span className="rp-chip chip-sky">47 leads</span>
-          <span className="rp-chip chip-emerald">23 scoring ≥ 45</span>
+          <span className="rp-chip chip-sky">{leads.length} leads</span>
+          <span className="rp-chip chip-emerald">{leads.filter(l=>l.score>=45).length} scoring ≥ 45</span>
         </div>
       </div>
+      {importErr && <div className="rp-err">{importErr}</div>}
       <Card>
-        <table className="rp-table">
-          <thead><tr><th>Company</th><th>Contact</th><th>Deal Value</th><th>Stage</th><th>Industry</th><th>Score</th><th>Priority</th></tr></thead>
-          <tbody>
-            {LEADS.map((l, i) => [
-              <tr key={l.co} onClick={() => setExpanded(expanded === i ? null : i)} style={{cursor: i < 2 ? "pointer" : "default"}}>
-                <td><strong>{l.co}</strong></td>
-                <td style={{color:"var(--muted)"}}>{l.contact}</td>
-                <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{l.val}</td>
-                <td><Tag color={l.stageColor}>{l.stage}</Tag></td>
-                <td style={{color:"var(--muted)"}}>{l.ind}</td>
-                <td><ScoreBar pct={l.score} color={l.score>=70?"var(--sky)":l.score>=50?"var(--amber)":"var(--rose)"} /></td>
-                <td><Tag color={l.priColor}>{l.pri}</Tag></td>
-              </tr>,
-              expanded === i && i < 2 && (
-                <tr key={`${l.co}-exp`} className="rp-expand">
-                  <td colSpan={7}>
-                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:16,fontSize:12}}>
-                      <div><div style={{color:"var(--muted)",marginBottom:4}}>Next Best Action</div><div>{INSIGHTS[i].action}</div></div>
-                      <div><div style={{color:"var(--muted)",marginBottom:4}}>AI Insight</div><div style={{color:"#a78bfa"}}>{INSIGHTS[i].ai}</div></div>
-                      <div><div style={{color:"var(--muted)",marginBottom:4}}>Expected Value</div><div style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)",fontSize:16,fontWeight:700}}>{INSIGHTS[i].ev}</div></div>
-                    </div>
-                  </td>
-                </tr>
-              )
-            ])}
-          </tbody>
-        </table>
+        {leads.length === 0
+          ? (
+            <div style={{textAlign:"center",padding:"40px 20px",color:"var(--muted)"}}>
+              <div style={{fontSize:32,marginBottom:10}}>📂</div>
+              <p style={{fontSize:13}}>No leads yet. Import a CSV to get started.</p>
+              <p style={{fontSize:11,marginTop:4,opacity:.6}}>Columns: Company, Contact, Deal Value, Stage, Industry</p>
+            </div>
+          ) : (
+            <table className="rp-table">
+              <thead><tr><th>Company</th><th>Contact</th><th>Deal Value</th><th>Stage</th><th>Industry</th><th>Score</th><th>Priority</th></tr></thead>
+              <tbody>
+                {leads.map((l, i) => [
+                  <tr key={l.co} onClick={() => setExpanded(expanded === i ? null : i)} style={{cursor:"pointer"}}>
+                    <td><strong>{l.co}</strong></td>
+                    <td style={{color:"var(--muted)"}}>{l.contact}</td>
+                    <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{l.val}</td>
+                    <td><Tag color={l.stageColor}>{l.stage}</Tag></td>
+                    <td style={{color:"var(--muted)"}}>{l.ind}</td>
+                    <td><ScoreBar pct={l.score} color={l.score>=70?"var(--sky)":l.score>=50?"var(--amber)":"var(--rose)"} /></td>
+                    <td><Tag color={l.priColor}>{l.pri}</Tag></td>
+                  </tr>,
+                  expanded === i && (
+                    <tr key={`${l.co}-exp`} className="rp-expand">
+                      <td colSpan={7}>
+                        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:16,fontSize:12}}>
+                          <div><div style={{color:"var(--muted)",marginBottom:4}}>Recommended Action</div><div>{l.score>=70?"Push to close — high probability deal.":l.score>=50?"Schedule follow-up call to advance stage.":"Re-engage with value-focused outreach."}</div></div>
+                          <div><div style={{color:"var(--muted)",marginBottom:4}}>Stage Insight</div><div style={{color:"#a78bfa"}}>{l.stage==="NEGOTIATION"?"In final stages — focus on removing blockers.":l.stage==="PROPOSAL"?"Proposal sent — follow up within 5 days.":l.stage==="QUALIFY"?"Qualification in progress — identify decision-maker.":"Early-stage — qualify budget and timeline."}</div></div>
+                          <div><div style={{color:"var(--muted)",marginBottom:4}}>Expected Value</div><div style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)",fontSize:16,fontWeight:700}}>£{Math.round(parseVal(l.val) * l.score / 100).toLocaleString()}</div></div>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                ])}
+              </tbody>
+            </table>
+          )
+        }
       </Card>
     </div>
   );
 }
 
-function ProposalsPage() {
+function LeadsPage({ leads }) {
   return (
     <div className="rp-fade">
       <div style={{display:"flex",gap:10,marginBottom:18,alignItems:"center"}}>
-        <button className="rp-btn btn-sky">✦ Generate Proposal</button>
-        <span style={{marginLeft:"auto"}} className="rp-chip chip-violet">3 proposals</span>
+        <span className="rp-chip chip-sky">{leads.length} leads</span>
+        <span className="rp-chip chip-emerald">{leads.filter(l=>l.score>=45).length} scoring ≥ 45</span>
+        <span style={{marginLeft:"auto",fontSize:11,color:"var(--muted)"}}>
+          Use <span style={{color:"var(--sky)"}}>Relay</span> to generate new leads with AI
+        </span>
       </div>
-      {[
-        { title:"Enterprise CRM Integration — Finbridge Capital", meta:"Generated 2h ago · Marcus Webb · £240,000", body:"This proposal outlines a comprehensive enterprise CRM integration designed to unify Finbridge's client data across 7 business units, reducing reconciliation overhead by an estimated 40%...", hasEmail: true, accent:"sky" },
-        { title:"API Platform Proposal — Synthex Labs",           meta:"Generated yesterday · Priya Nair · £185,000",  body:"Synthex requires a developer-first integration layer supporting real-time webhook delivery, OAuth2 authentication, and enterprise-grade SLA guarantees across their microservices architecture...", hasEmail:false, accent:null },
-        { title:"Data Analytics Suite — Acme Technologies",       meta:"Generated 3 days ago · Sarah Chen · £120,000", body:"A full data analytics implementation with real-time dashboards, predictive modelling, and automated reporting pipelines tailored to Acme's existing Snowflake infrastructure...", hasEmail:false, accent:null },
-      ].map(p => (
-        <div key={p.title} className="rp-prop" style={p.accent?{borderColor:`rgba(14,165,233,.2)`,background:`rgba(14,165,233,.04)`}:{}}>
-          <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
-            <div>
-              <div className="rp-prop-title">{p.title}</div>
-              <div className="rp-prop-meta">{p.meta}</div>
+      <Card>
+        {leads.length === 0
+          ? (
+            <div style={{textAlign:"center",padding:"40px 20px",color:"var(--muted)"}}>
+              <div style={{fontSize:32,marginBottom:10}}>👥</div>
+              <p style={{fontSize:13}}>No leads yet. Import a CSV in Pipeline or generate leads with Relay.</p>
             </div>
-            {p.hasEmail && <Tag color="sky">WITH EMAIL DRAFT</Tag>}
-          </div>
-          <div style={{margin:"10px 0 0",fontSize:12,color:"var(--muted)",lineHeight:1.5,borderTop:"1px solid var(--border)",paddingTop:9}}>{p.body}</div>
-          <div style={{marginTop:9,display:"flex",gap:7}}>
-            <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}}>⎘ Copy</button>
-            <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}}>↓ Download</button>
-            {p.hasEmail && <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}}>✉ View Email</button>}
+          ) : (
+            <table className="rp-table">
+              <thead><tr><th>Company</th><th>Contact</th><th>Value</th><th>Stage</th><th>Industry</th><th>Score</th><th>Priority</th></tr></thead>
+              <tbody>
+                {leads.map(l => (
+                  <tr key={l.co}>
+                    <td><strong>{l.co}</strong></td>
+                    <td style={{color:"var(--muted)"}}>{l.contact}</td>
+                    <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{l.val}</td>
+                    <td><Tag color={l.stageColor}>{l.stage}</Tag></td>
+                    <td style={{color:"var(--muted)"}}>{l.ind}</td>
+                    <td><ScoreBar pct={l.score} color={l.score>=70?"var(--sky)":l.score>=50?"var(--amber)":"var(--rose)"} /></td>
+                    <td><Tag color={l.priColor}>{l.pri}</Tag></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
+        }
+      </Card>
+    </div>
+  );
+}
+
+function ProposalsPage({ leads }) {
+  const [proposals, setProposals]       = useState(INITIAL_PROPOSALS);
+  const [generating, setGenerating]     = useState(false);
+  const [showGen, setShowGen]           = useState(false);
+  const [selectedCo, setSelectedCo]     = useState("");
+  const [customCo, setCustomCo]         = useState("");
+  const [genErr, setGenErr]             = useState("");
+  const [copied, setCopied]             = useState(null);
+  const [emailModal, setEmailModal]     = useState(null);
+  const nextId = useRef(100);
+
+  const generate = async () => {
+    const company = selectedCo || customCo.trim();
+    if (!company) return;
+    setGenerating(true);
+    setGenErr("");
+    const lead = leads.find(l => l.co === company) || { co: company };
+    try {
+      const body = await ai(
+        "You are an expert B2B enterprise proposal writer. Write professional, specific, compelling proposals. No placeholders — write actual content.",
+        `Write a detailed enterprise proposal for ${lead.co}.
+Deal value: ${lead.val || "TBD"}. Stage: ${lead.stage || "Proposal"}. Industry: ${lead.ind || "Technology"}.
+Contact: ${lead.contact || "the decision-maker"}.
+
+Include: executive summary (2 sentences), proposed solution (3-4 sentences with specifics), key deliverables (3 bullet points), implementation timeline, and why we are the right partner. Write 4 focused paragraphs total.`,
+        1800
+      );
+      const emailBody = await ai(
+        "You are an expert sales email writer. Write concise, professional emails.",
+        `Write a short email (under 90 words) to send alongside the proposal to ${lead.contact || "the decision-maker"} at ${lead.co}. Reference the attached proposal, express enthusiasm, and suggest a brief call to discuss. End with a soft CTA.`
+      );
+      setProposals(p => [{
+        id: nextId.current++,
+        title: `Enterprise Proposal — ${lead.co}`,
+        meta: `Generated just now · ${lead.contact || "Contact"} · ${lead.val || "TBD"}`,
+        body,
+        emailBody,
+        hasEmail: true,
+      }, ...p]);
+      setShowGen(false);
+      setSelectedCo("");
+      setCustomCo("");
+    } catch (err) {
+      setGenErr(err.message);
+    }
+    setGenerating(false);
+  };
+
+  const copyText = (text, id) => {
+    navigator.clipboard.writeText(text).catch(() => {});
+    setCopied(id);
+    setTimeout(() => setCopied(null), 2000);
+  };
+
+  const download = (title, body) => {
+    const blob = new Blob([body], { type: "text/plain" });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url;
+    a.download = `${title.replace(/[^a-z0-9]/gi, "_")}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const deleteProposal = (id) => setProposals(p => p.filter(x => x.id !== id));
+
+  return (
+    <div className="rp-fade">
+      {emailModal && (
+        <div className="rp-email-modal" onClick={() => setEmailModal(null)}>
+          <div className="rp-email-modal-inner" onClick={e => e.stopPropagation()}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 18px",borderBottom:"1px solid var(--border)"}}>
+              <div style={{fontFamily:"var(--ff-display)",fontSize:14,fontWeight:700}}>Email Draft</div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={() => copyText(emailModal, "email-modal")}>
+                  {copied === "email-modal" ? "✓ Copied" : "⎘ Copy"}
+                </button>
+                <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={() => setEmailModal(null)}>✕ Close</button>
+              </div>
+            </div>
+            <pre style={{padding:"16px 18px",whiteSpace:"pre-wrap",fontFamily:"var(--ff-body)",fontSize:13,lineHeight:1.65,color:"var(--text)",margin:0}}>{emailModal}</pre>
           </div>
         </div>
-      ))}
+      )}
+
+      <div style={{display:"flex",gap:10,marginBottom:showGen?0:18,alignItems:"center"}}>
+        <button className="rp-btn btn-sky" onClick={() => setShowGen(s => !s)} disabled={generating}>
+          ✦ Generate Proposal
+        </button>
+        <span style={{marginLeft:"auto"}} className="rp-chip chip-violet">{proposals.length} proposals</span>
+      </div>
+
+      {showGen && (
+        <div className="rp-gen-bar" style={{marginTop:12}}>
+          {!hasKey() && <NoKeyWarning />}
+          <select className="rp-select" value={selectedCo} onChange={e => { setSelectedCo(e.target.value); setCustomCo(""); }}>
+            <option value="">— Select a lead —</option>
+            {leads.map(l => <option key={l.co} value={l.co}>{l.co} ({l.val})</option>)}
+            <option value="__custom">Custom company…</option>
+          </select>
+          {selectedCo === "__custom" && (
+            <input
+              className="rp-chat-input" style={{flex:1,maxWidth:220}}
+              placeholder="Company name"
+              value={customCo} onChange={e => setCustomCo(e.target.value)}
+            />
+          )}
+          <button className="rp-btn btn-sky" onClick={generate}
+            disabled={generating || (!selectedCo && !customCo.trim()) || selectedCo === "__custom" && !customCo.trim()}>
+            {generating ? <><Spinner /> Generating…</> : "Generate →"}
+          </button>
+          <button className="rp-btn btn-ghost" onClick={() => { setShowGen(false); setGenErr(""); }}>Cancel</button>
+          {genErr && <span style={{fontSize:11,color:"var(--rose)"}}>{genErr}</span>}
+        </div>
+      )}
+
+      <div style={{marginTop: showGen ? 14 : 0}}>
+        {proposals.map(p => (
+          <div key={p.id} className="rp-prop">
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
+              <div>
+                <div className="rp-prop-title">{p.title}</div>
+                <div className="rp-prop-meta">{p.meta}</div>
+              </div>
+              {p.hasEmail && <Tag color="sky">WITH EMAIL DRAFT</Tag>}
+            </div>
+            <div style={{margin:"10px 0 0",fontSize:12,color:"var(--muted)",lineHeight:1.5,borderTop:"1px solid var(--border)",paddingTop:9,whiteSpace:"pre-wrap"}}>{p.body}</div>
+            <div style={{marginTop:9,display:"flex",gap:7}}>
+              <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={() => copyText(p.body, p.id)}>
+                {copied === p.id ? "✓ Copied" : "⎘ Copy"}
+              </button>
+              <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={() => download(p.title, p.body)}>↓ Download</button>
+              {p.hasEmail && p.emailBody && (
+                <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={() => setEmailModal(p.emailBody)}>✉ View Email</button>
+              )}
+              <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px",marginLeft:"auto",color:"var(--rose)"}} onClick={() => deleteProposal(p.id)}>🗑</button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 function FunnelPage() {
+  const [domain, setDomain]     = useState("");
+  const [auditing, setAuditing] = useState(false);
+  const [audit, setAudit]       = useState(INITIAL_AUDIT);
+  const [auditErr, setAuditErr] = useState("");
+
+  const runAudit = async () => {
+    const target = domain.trim();
+    if (!target) return;
+    setAuditing(true);
+    setAuditErr("");
+    try {
+      const text = await ai(
+        `You are a conversion rate optimisation expert with deep knowledge of B2B SaaS funnels.
+Return ONLY valid JSON — no markdown, no text outside the JSON:
+{
+  "score": <integer 0-100>,
+  "leaks": ["specific finding with emoji prefix 🔴/🟡 and estimated impact"],
+  "trustGaps": ["specific trust issue"],
+  "abTests": ["🧪 specific hypothesis with predicted uplift"],
+  "ctaImprovements": ["specific CTA rewrite or improvement"]
+}
+Each array should have 2-4 items. Be specific and commercially actionable. Use realistic percentage estimates.`,
+        `Analyse the conversion funnel and website for: ${target}\n\nProvide specific, realistic findings based on common B2B SaaS patterns for this type of business.`,
+        1500
+      );
+      const parsed = parseJSON(text);
+      setAudit(parsed);
+    } catch (err) {
+      setAuditErr(err.message);
+    }
+    setAuditing(false);
+  };
+
   return (
     <div className="rp-fade">
-      <div style={{display:"flex",gap:10,marginBottom:18,alignItems:"center"}}>
-        <button className="rp-btn btn-sky">⌥ Run New Audit</button>
-        <span style={{marginLeft:"auto"}} className="rp-chip chip-amber">Score: 64/100</span>
+      {!hasKey() && <NoKeyWarning />}
+      <div style={{display:"flex",gap:9,marginBottom:18,alignItems:"center"}}>
+        <input
+          className="rp-chat-input" style={{maxWidth:320}}
+          value={domain} onChange={e => setDomain(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && runAudit()}
+          placeholder="Website URL or product description…"
+        />
+        <button className="rp-btn btn-sky" onClick={runAudit} disabled={auditing || !domain.trim()}>
+          {auditing ? <><Spinner /> Auditing…</> : "⌥ Run Audit"}
+        </button>
+        <span style={{marginLeft:"auto"}} className="rp-chip chip-amber">Score: {audit.score}/100</span>
       </div>
+      {auditErr && <div className="rp-err">{auditErr}</div>}
       <div className="g2">
         <div>
           <Card style={{marginBottom:13}}>
             <CardTitle>Conversion Leaks</CardTitle>
-            {["🔴 Hero CTA fold placement causes 38% drop-off on mobile — move above scroll line","🟡 Pricing page lacks urgency signals — add time-limited social proof banner","🟡 Demo form has 9 fields — reduce to 4 to increase completion by ~60%"].map(t=><div key={t} className="rp-fi">{t}</div>)}
+            {audit.leaks.map(t => <div key={t} className="rp-fi">{t}</div>)}
           </Card>
           <Card>
             <CardTitle>Trust Gaps</CardTitle>
-            {["No visible security badges near payment step — add SOC 2 and GDPR logos","Testimonials lack role/company specificity — replace with named case studies"].map(t=><div key={t} className="rp-fi">{t}</div>)}
+            {audit.trustGaps.map(t => <div key={t} className="rp-fi">{t}</div>)}
           </Card>
         </div>
         <div>
           <Card style={{marginBottom:13}}>
             <CardTitle>A/B Test Hypotheses</CardTitle>
-            {['🧪 Test headline: "Ship in 24h" vs "Enterprise-ready in one week"','🧪 Test sticky vs inline CTA — predicted +12% demo bookings','🧪 Remove navigation from landing page — reduces exit rate by est. 22%'].map(t=><div key={t} className="rp-fi">{t}</div>)}
+            {audit.abTests.map(t => <div key={t} className="rp-fi">{t}</div>)}
           </Card>
           <Card>
             <CardTitle>CTA Improvements</CardTitle>
-            {['Replace "Learn More" with "See a live demo in 2 min" — specificity drives clicks','Add micro-copy beneath CTA: "No credit card · Setup in 5 minutes"'].map(t=><div key={t} className="rp-fi">{t}</div>)}
+            {audit.ctaImprovements.map(t => <div key={t} className="rp-fi">{t}</div>)}
           </Card>
         </div>
       </div>
@@ -430,57 +750,131 @@ function FunnelPage() {
   );
 }
 
-function ReportsPage() {
+function ReportsPage({ leads }) {
+  const [reports, setReports]     = useState(INITIAL_REPORTS);
+  const [generating, setGenerating] = useState(false);
+  const [genErr, setGenErr]         = useState("");
+  const [copied, setCopied]         = useState(null);
+  const nextId = useRef(200);
+
+  const generate = async () => {
+    setGenerating(true);
+    setGenErr("");
+    try {
+      const summary = leads.length
+        ? leads.map(l => `${l.co}: ${l.val}, ${l.stage}, score ${l.score}`).join("\n")
+        : "No pipeline data available.";
+      const text = await ai(
+        `You are a revenue reporting expert for a B2B SaaS company.
+Return ONLY valid JSON — no markdown, no text outside the JSON:
+{
+  "title": "Q2 2025 Revenue Performance",
+  "wins": ["specific win 1", "specific win 2", "specific win 3"],
+  "risks": ["specific risk 1", "specific risk 2", "specific risk 3"],
+  "summary": "2-sentence executive summary with specific numbers and a clear Q3 priority"
+}`,
+        `Pipeline data:\n${summary}\n\nGenerate a quarterly revenue performance report based on this data.`,
+        1200
+      );
+      const parsed = parseJSON(text);
+      setReports(r => [{ id: nextId.current++, generated: "Just now", ...parsed }, ...r]);
+    } catch (err) {
+      setGenErr(err.message);
+    }
+    setGenerating(false);
+  };
+
+  const copyReport = (report) => {
+    const text = `${report.title}\n\nKey Wins:\n${report.wins.map(w => `• ${w}`).join("\n")}\n\nRisks:\n${report.risks.map(r => `• ${r}`).join("\n")}\n\nExecutive Summary:\n${report.summary}`;
+    navigator.clipboard.writeText(text).catch(() => {});
+    setCopied(report.id);
+    setTimeout(() => setCopied(null), 2000);
+  };
+
+  const deleteReport = (id) => setReports(r => r.filter(x => x.id !== id));
+
   return (
     <div className="rp-fade">
+      {!hasKey() && <NoKeyWarning />}
       <div style={{display:"flex",gap:10,marginBottom:18,alignItems:"center"}}>
-        <button className="rp-btn btn-sky">◑ Generate Report</button>
-        <span style={{marginLeft:"auto"}} className="rp-chip chip-violet">2 reports</span>
+        <button className="rp-btn btn-sky" onClick={generate} disabled={generating}>
+          {generating ? <><Spinner /> Generating…</> : "◑ Generate Report"}
+        </button>
+        <span style={{marginLeft:"auto"}} className="rp-chip chip-violet">{reports.length} report{reports.length !== 1 ? "s" : ""}</span>
       </div>
-      <Card style={{borderColor:"rgba(139,92,246,.2)"}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:15}}>
-          <div>
-            <div style={{fontFamily:"var(--ff-display)",fontSize:15,fontWeight:700}}>Q2 2025 Revenue Performance</div>
-            <div style={{fontSize:11,color:"var(--muted)",marginTop:3}}>Generated 1 day ago</div>
+      {genErr && <div className="rp-err">{genErr}</div>}
+      {reports.map(report => (
+        <Card key={report.id} style={{borderColor:"rgba(139,92,246,.2)",marginBottom:14}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:15}}>
+            <div>
+              <div style={{fontFamily:"var(--ff-display)",fontSize:15,fontWeight:700}}>{report.title}</div>
+              <div style={{fontSize:11,color:"var(--muted)",marginTop:3}}>Generated {report.generated}</div>
+            </div>
+            <div style={{display:"flex",gap:7}}>
+              <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={() => copyReport(report)}>
+                {copied === report.id ? "✓ Copied" : "⎘ Copy"}
+              </button>
+              <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px",color:"var(--rose)"}} onClick={() => deleteReport(report.id)}>🗑</button>
+            </div>
           </div>
-          <div style={{display:"flex",gap:7}}>
-            <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}}>⎘ Copy</button>
-            <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}}>🗑</button>
+          <div className="g2" style={{marginBottom:13}}>
+            <div>
+              <div style={{fontSize:10,color:"var(--muted)",textTransform:"uppercase",letterSpacing:".06em",marginBottom:7,display:"flex",alignItems:"center",gap:5}}><span style={{color:"var(--emerald)"}}>●</span> Key Wins</div>
+              {report.wins.map(t => <div key={t} style={{fontSize:12,color:"var(--muted)",marginBottom:4}}>• {t}</div>)}
+            </div>
+            <div>
+              <div style={{fontSize:10,color:"var(--muted)",textTransform:"uppercase",letterSpacing:".06em",marginBottom:7,display:"flex",alignItems:"center",gap:5}}><span style={{color:"var(--rose)"}}>●</span> Risks</div>
+              {report.risks.map(t => <div key={t} style={{fontSize:12,color:"var(--muted)",marginBottom:4}}>• {t}</div>)}
+            </div>
           </div>
-        </div>
-        <div className="g2" style={{marginBottom:13}}>
-          <div>
-            <div style={{fontSize:10,color:"var(--muted)",textTransform:"uppercase",letterSpacing:".06em",marginBottom:7,display:"flex",alignItems:"center",gap:5}}><span style={{color:"var(--emerald)"}}>●</span> Key Wins</div>
-            {["Closed Finbridge at £240K, 8% above target","Pipeline grew 31% QoQ in SaaS vertical","Demo-to-proposal conversion improved to 67%"].map(t=><div key={t} style={{fontSize:12,color:"var(--muted)",marginBottom:4}}>• {t}</div>)}
+          <div style={{padding:"11px 13px",background:"rgba(139,92,246,.06)",border:"1px solid rgba(139,92,246,.15)",borderRadius:8,fontSize:12,color:"#a78bfa"}}>
+            <strong style={{fontFamily:"var(--ff-display)"}}>Executive Summary:</strong> {report.summary}
           </div>
-          <div>
-            <div style={{fontSize:10,color:"var(--muted)",textTransform:"uppercase",letterSpacing:".06em",marginBottom:7,display:"flex",alignItems:"center",gap:5}}><span style={{color:"var(--rose)"}}>●</span> Risks</div>
-            {["4 deals >60d stalled with no next step","Healthcare vertical underperforming by 28%","Average deal cycle extended by 12 days"].map(t=><div key={t} style={{fontSize:12,color:"var(--muted)",marginBottom:4}}>• {t}</div>)}
-          </div>
-        </div>
-        <div style={{padding:"11px 13px",background:"rgba(139,92,246,.06)",border:"1px solid rgba(139,92,246,.15)",borderRadius:8,fontSize:12,color:"#a78bfa"}}>
-          <strong style={{fontFamily:"var(--ff-display)"}}>Executive Summary:</strong> Strong SaaS momentum offsets healthcare drag. Q3 priority: accelerate 4 stalled enterprise deals and reactivate Meridian Health with a refreshed ROI narrative.
-        </div>
-      </Card>
+        </Card>
+      ))}
     </div>
   );
 }
 
-function DecisionsPage() {
-  const decisions = [
-    { rank:1, type:"PRIORITISE", typeColor:"var(--rose)",  bc:"rgba(244,63,94,.18)",  title:"Close Finbridge Capital This Week",   ev:"£196K", evColor:"var(--emerald)", rationale:"Deal is in negotiation at 82% close probability. Every week of delay risks competitive displacement. Fast-track legal review." },
-    { rank:2, type:"QUICK WIN",  typeColor:"var(--emerald)",bc:"rgba(16,185,129,.15)", title:"Expand Orbital SaaS Seat Count",       ev:"£28K",  evColor:"var(--emerald)", rationale:"Existing customer with expansion signals. Offer a 3-seat add-on with a 10% loyalty discount. Single email to close." },
-    { rank:3, type:"ADVANCE",    typeColor:"#a78bfa",       bc:"rgba(139,92,246,.15)", title:"Accelerate Synthex Labs Proposal",     ev:"£146K", evColor:"var(--emerald)", rationale:"Proposal open 5 days. Book a technical call to address integration blockers before a competing vendor gains traction." },
-    { rank:4, type:"REVIVE",     typeColor:"var(--amber)",  bc:"rgba(245,158,11,.15)", title:"Re-engage Meridian Health",            ev:"£29K",  evColor:"var(--amber)",   rationale:"Score is low at 44 but deal value warrants re-engagement. Send a healthcare-specific ROI case study." },
-  ];
+function DecisionsPage({ leads }) {
+  const [decisions, setDecisions]   = useState(INITIAL_DECISIONS);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshErr, setRefreshErr] = useState("");
+
+  const refresh = async () => {
+    setRefreshing(true);
+    setRefreshErr("");
+    try {
+      const summary = leads.length
+        ? leads.map(l => `${l.co}: ${l.val}, ${l.stage}, score ${l.score}, priority ${l.pri}`).join("\n")
+        : "No pipeline data — use general B2B SaaS revenue strategy.";
+      const text = await ai(
+        `You are an AI revenue strategist. Analyse the pipeline and return ONLY a valid JSON array of exactly 4 strategic decisions.
+Each object: { "rank": <1-4>, "type": "PRIORITISE|QUICK WIN|ADVANCE|REVIVE", "typeColor": <css color>, "bc": <css rgba border>, "title": <action title under 8 words>, "ev": <"£XXK">, "evColor": <"var(--emerald)" or "var(--amber)">, "rationale": <1-2 sentences> }
+typeColor/bc: PRIORITISE→"var(--rose)"/"rgba(244,63,94,.18)", QUICK WIN→"var(--emerald)"/"rgba(16,185,129,.15)", ADVANCE→"#a78bfa"/"rgba(139,92,246,.15)", REVIVE→"var(--amber)"/"rgba(245,158,11,.15)".
+Rank by expected value impact. Be specific about company names and amounts from the pipeline.`,
+        `Pipeline:\n${summary}`,
+        1200
+      );
+      setDecisions(parseJSON(text));
+    } catch (err) {
+      setRefreshErr(err.message);
+    }
+    setRefreshing(false);
+  };
+
   return (
     <div className="rp-fade">
+      {!hasKey() && <NoKeyWarning />}
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
         <div style={{fontSize:12,color:"var(--muted)"}}>AI-ranked strategic decisions based on current pipeline</div>
-        <button className="rp-btn btn-ghost" style={{fontSize:12}}>↻ Refresh Analysis</button>
+        <button className="rp-btn btn-ghost" style={{fontSize:12}} onClick={refresh} disabled={refreshing}>
+          {refreshing ? <><Spinner /> Analysing…</> : "↻ Refresh Analysis"}
+        </button>
       </div>
+      {refreshErr && <div className="rp-err">{refreshErr}</div>}
       <div className="g2">
-        {[decisions.slice(0,2), decisions.slice(2,4)].map((col, ci) => (
+        {[decisions.slice(0, 2), decisions.slice(2, 4)].map((col, ci) => (
           <div key={ci}>
             {col.map(d => (
               <div key={d.title} className="rp-dc" style={{borderColor:d.bc}}>
@@ -504,51 +898,79 @@ function DecisionsPage() {
   );
 }
 
-const AI_REPLIES = [
-  "Finbridge is your highest-priority close this week. Their deal has been in Negotiate for 18 days — well above the 10-day benchmark. Get legal aligned today.",
-  "The SaaS vertical is your strongest performer. I'd focus 60% of outreach there while reviving healthcare deals with an updated ROI case study.",
-  "Your win rate improves significantly above a deal score of 70. The 5 deals scoring 55–70 right now are your best conversion opportunities.",
-  "Synthex is comparing you against two competitors. Your strongest differentiator is API flexibility — lead with that in the next call, not pricing.",
-  "Deals that go 14+ days without contact in Negotiate have a 40% lower close rate. You have 2 at risk — act today to protect £342K of pipeline.",
-];
-
-function RevOsPage() {
+function RevOsPage({ leads, setLeads }) {
   const [tab, setTab] = useState("overview");
   const [messages, setMessages] = useState([
-    { role:"ai", text:"Hey — I've analysed your pipeline. You have £2.41M across 12 deals. The biggest risk is concentration: Finbridge represents 36% of your weighted EV. Want me to suggest a diversification strategy?" },
-    { role:"user", text:"Which deals should I focus on this week?" },
-    { role:"ai", text:"This week: 1) Finbridge — push contract to legal today, highest EV at risk. 2) Synthex — book a technical call, they're evaluating 3 vendors. 3) Orbital upsell — one email closes £28K. That's ~£270K of actionable value in 3 moves." },
+    { role:"ai", text:"Hey — I've analysed your pipeline. Ask me anything about your deals, what to prioritise, or how to hit your targets." },
   ]);
-  const [input, setInput] = useState("");
-  const [typing, setTyping] = useState(false);
-  const [aiReplyIdx, setAiReplyIdx] = useState(0);
+  const [input, setInput]           = useState("");
+  const [typing, setTyping]         = useState(false);
   const [analysisRunning, setAnalysisRunning] = useState(false);
-  const [analysisText, setAnalysisText] = useState(null);
+  const [analysisText, setAnalysisText]       = useState(null);
+  const [csvInput, setCsvInput]     = useState(`Company,Contact,Deal Value,Stage,Industry\nFinbridge Capital,Marcus Webb,240000,Negotiation,Finance\nSynthex Labs,Priya Nair,185000,Proposal,Tech & SaaS`);
+  const [scoring, setScoring]       = useState(false);
+  const [scoreErr, setScoreErr]     = useState("");
   const chatRef = useRef(null);
 
-  useEffect(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, [messages, typing]);
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [messages, typing]);
 
-  const sendMsg = () => {
+  const pipelineCtx = () =>
+    leads.length
+      ? leads.slice(0, 10).map(l => `${l.co}: ${l.val}, ${l.stage}, score ${l.score}`).join("; ")
+      : "No pipeline data loaded yet.";
+
+  const sendMsg = async () => {
     const val = input.trim();
     if (!val) return;
     setMessages(m => [...m, { role:"user", text:val }]);
     setInput("");
     setTyping(true);
-    setTimeout(() => {
-      setTyping(false);
-      setMessages(m => [...m, { role:"ai", text: AI_REPLIES[aiReplyIdx % AI_REPLIES.length] }]);
-      setAiReplyIdx(i => i + 1);
-    }, 1300);
+    try {
+      const reply = await ai(
+        `You are RevPilot AI, an expert revenue operations copilot. Be concise (2-4 sentences), specific, and commercially actionable. Current pipeline: ${pipelineCtx()}.`,
+        val
+      );
+      setMessages(m => [...m, { role:"ai", text:reply }]);
+    } catch (e) {
+      setMessages(m => [...m, { role:"ai", text:`⚠ ${e.message}` }]);
+    }
+    setTyping(false);
   };
 
-  const runAnalysis = () => {
+  const runAnalysis = async () => {
     setAnalysisRunning(true);
     setAnalysisText(null);
-    setTimeout(() => {
-      setAnalysisRunning(false);
-      setAnalysisText("Pipeline health score is 71/100. Negotiate-stage velocity up 18% this week. Finbridge + Synthex = £342K closeable this quarter. CloudStack needs an owner assigned — no next step recorded. At current velocity: on track for £650–720K, ~87% of target.");
-    }, 1900);
+    try {
+      const text = await ai(
+        "You are a revenue operations analyst. Give a concise pipeline health summary in 2-3 sentences. Include specific numbers, biggest risk, and single highest-impact action.",
+        `Pipeline: ${pipelineCtx()}`
+      );
+      setAnalysisText(text);
+    } catch (e) {
+      setAnalysisText(`⚠ ${e.message}`);
+    }
+    setAnalysisRunning(false);
   };
+
+  const uploadAndScore = async () => {
+    if (!csvInput.trim()) return;
+    setScoring(true);
+    setScoreErr("");
+    try {
+      const scored = await scoreLeadsFromCSV(csvInput);
+      setLeads(scored);
+      setTab("overview");
+    } catch (err) {
+      setScoreErr(err.message);
+    }
+    setScoring(false);
+  };
+
+  const totalEV   = leads.reduce((s, l) => s + parseVal(l.val), 0);
+  const weightedEV = leads.reduce((s, l) => s + parseVal(l.val) * l.score / 100, 0);
+  const target     = totalEV > 0 ? Math.round((weightedEV / totalEV) * 100) : 0;
 
   const TABS = [["overview","◈ Overview"],["intel","✦ AI Intel"],["deals","⊶ Deals"],["upload","⬆ Upload"]];
 
@@ -563,40 +985,48 @@ function RevOsPage() {
       {tab === "overview" && (
         <div>
           <div className="g3">
-            <Stat label="Total Pipeline" value="£2.41M" sub="Across 12 active deals" valueColor="var(--sky)" />
-            <Stat label="Weighted EV" value="£887K" sub="↑ 24% vs last month" subColor="var(--emerald)" />
+            <Stat label="Total Pipeline" value={fmtVal(totalEV)} sub={`Across ${leads.length} active deals`} valueColor="var(--sky)" />
+            <Stat label="Weighted EV" value={fmtVal(weightedEV)} sub="Score-adjusted expected value" subColor="var(--emerald)" />
             <div className="rp-stat">
-              <div className="rp-stat-label">Revenue Target</div>
-              <div className="rp-stat-val">73<span style={{fontSize:13,color:"var(--muted)"}}>%</span></div>
-              <div style={{marginTop:8}}><div className="rp-bar-wrap"><div className="rp-bar-fill" style={{width:"73%",background:"linear-gradient(90deg,var(--sky),var(--violet))"}}/></div></div>
+              <div className="rp-stat-label">Pipeline Confidence</div>
+              <div className="rp-stat-val">{target}<span style={{fontSize:13,color:"var(--muted)"}}>%</span></div>
+              <div style={{marginTop:8}}><div className="rp-bar-wrap"><div className="rp-bar-fill" style={{width:`${target}%`,background:"linear-gradient(90deg,var(--sky),var(--violet))"}}/></div></div>
             </div>
           </div>
           <div className="g2">
             <Card>
               <CardTitle>Pipeline by Stage</CardTitle>
-              <div className="rp-barchart" style={{marginTop:8}}>
-                {[["Prospect","£340K",32],["Qualify","£520K",50],["Propose","£680K",65],["Negotiate","£870K",84]].map(([label,val,h])=>(
-                  <div key={label} className="rp-bc-col">
-                    <div className="rp-bc-val">{val}</div>
-                    <div className="rp-bc-bar" style={{height:h,background:`rgba(14,165,233,${0.25+h/280})`}}/>
-                    <div className="rp-bc-label">{label}</div>
+              {(() => {
+                const stages = ["PROSPECT","QUALIFY","PROPOSAL","NEGOTIATION"];
+                const stageTotals = stages.map(s => ({
+                  label: s,
+                  val: leads.filter(l => l.stage?.toUpperCase().startsWith(s.slice(0,4))).reduce((sum,l)=>sum+parseVal(l.val),0)
+                }));
+                const max = Math.max(...stageTotals.map(s=>s.val), 1);
+                return (
+                  <div className="rp-barchart" style={{marginTop:8}}>
+                    {stageTotals.map(({label,val},i) => (
+                      <div key={label} className="rp-bc-col">
+                        <div className="rp-bc-val">{fmtVal(val)}</div>
+                        <div className="rp-bc-bar" style={{height: Math.max(8, Math.round((val/max)*84)), background:`rgba(14,165,233,${0.25+(i+1)*0.15})`}}/>
+                        <div className="rp-bc-label">{label.slice(0,7)}</div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                );
+              })()}
             </Card>
             <Card>
               <CardTitle>Priority Actions</CardTitle>
-              {[
-                { c:"var(--rose)",    co:"Finbridge Capital",  body:"Contract stalled 18d. Escalate to legal today." },
-                { c:"var(--amber)",   co:"Synthex Labs",       body:"Follow up on proposal sent 5d ago." },
-                { c:"var(--sky)",     co:"CloudStack Inc",     body:"New inbound at £195K. Score and qualify by EOW." },
-                { c:"var(--emerald)", co:"Orbital SaaS",       body:"Seat expansion — one email closes £28K." },
-              ].map(({c,co,body}) => (
-                <div key={co} style={{display:"flex",alignItems:"flex-start",gap:9,fontSize:12,marginBottom:8}}>
-                  <span style={{color:c,flexShrink:0,marginTop:2}}>●</span>
-                  <div><strong>{co}</strong> — {body}</div>
+              {leads.filter(l=>l.pri==="URGENT"||l.pri==="HIGH").slice(0,4).map(l => (
+                <div key={l.co} style={{display:"flex",alignItems:"flex-start",gap:9,fontSize:12,marginBottom:8}}>
+                  <span style={{color:l.priColor==="rose"?"var(--rose)":l.priColor==="sky"?"var(--sky)":"var(--amber)",flexShrink:0,marginTop:2}}>●</span>
+                  <div><strong>{l.co}</strong> — {l.stage} stage, score {l.score}. {l.score>=80?"Push to close.":"Advance to next stage."}</div>
                 </div>
               ))}
+              {leads.filter(l=>l.pri==="URGENT"||l.pri==="HIGH").length === 0 && (
+                <p style={{fontSize:12,color:"var(--muted)"}}>No urgent items — pipeline is in good shape.</p>
+              )}
             </Card>
           </div>
         </div>
@@ -607,30 +1037,33 @@ function RevOsPage() {
           <Card style={{borderColor:"rgba(139,92,246,.2)"}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:13}}>
               <CardTitle>Pipeline Intelligence</CardTitle>
-              <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={runAnalysis}>↻ Analyse</button>
+              <button className="rp-btn btn-ghost" style={{fontSize:11,padding:"4px 9px"}} onClick={runAnalysis} disabled={analysisRunning}>
+                {analysisRunning ? <><Spinner /> Analysing…</> : "↻ Analyse"}
+              </button>
             </div>
-            {analysisRunning ? (
+            {!hasKey() && <NoKeyWarning />}
+            {analysisRunning && (
               <div style={{display:"flex",alignItems:"center",gap:8,color:"var(--muted)",fontSize:13}}>
-                <div className="rp-typing"><span/><span/><span/></div> Analysing with GPT-4o…
+                <div className="rp-typing"><span/><span/><span/></div> Analysing pipeline…
               </div>
-            ) : analysisText ? (
+            )}
+            {!analysisRunning && analysisText && (
               <div style={{padding:"10px 13px",background:"var(--violet-dim)",border:"1px solid rgba(139,92,246,.2)",borderRadius:8,color:"#c4b5fd",fontSize:13,lineHeight:1.6}}>
-                <strong style={{color:"#a78bfa"}}>Updated:</strong> {analysisText}
+                <strong style={{color:"#a78bfa"}}>Analysis:</strong> {analysisText}
               </div>
-            ) : (
+            )}
+            {!analysisRunning && !analysisText && (
               <div>
                 <div style={{marginBottom:10,padding:"10px 13px",background:"var(--violet-dim)",border:"1px solid rgba(139,92,246,.2)",borderRadius:8,color:"#c4b5fd",fontSize:13}}>
-                  <strong style={{color:"#a78bfa"}}>Strategic Summary:</strong> Your pipeline is top-heavy — 36% of EV sits in one deal. Healthy diversification requires activating 2–3 mid-market prospects this quarter.
+                  <strong style={{color:"#a78bfa"}}>Ready:</strong> Click Analyse for a live AI assessment of your pipeline health, risks, and highest-impact actions.
                 </div>
-                <div style={{fontSize:12,color:"var(--muted)",marginBottom:7}}><span style={{color:"var(--emerald)"}}>↑</span> SaaS vertical conversion up 14% — double down on tech outreach.</div>
-                <div style={{fontSize:12,color:"var(--muted)",marginBottom:7}}><span style={{color:"var(--rose)"}}>↓</span> Negotiate-stage deals averaging 31 days — 8 above benchmark.</div>
-                <div style={{fontSize:12,color:"var(--muted)"}}><span style={{color:"var(--amber)"}}>◎</span> Healthcare has 3 cold leads totalling £240K. Reactivate with ROI narrative.</div>
               </div>
             )}
           </Card>
           <div>
             <Card>
               <CardTitle>Ask Rev OS</CardTitle>
+              {!hasKey() && <NoKeyWarning />}
               <div className="rp-chat-box" ref={chatRef}>
                 {messages.map((m, i) => (
                   <div key={i} className={`rp-msg${m.role==="user"?" rp-msg-user":""}`}>
@@ -646,8 +1079,9 @@ function RevOsPage() {
                 )}
               </div>
               <div style={{display:"flex",gap:9,marginTop:11}}>
-                <input className="rp-chat-input" value={input} placeholder="Ask about your pipeline…" onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&sendMsg()} />
-                <button className="rp-btn btn-sky" onClick={sendMsg}>→</button>
+                <input className="rp-chat-input" value={input} placeholder="Ask about your pipeline…"
+                  onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&!typing&&sendMsg()} />
+                <button className="rp-btn btn-sky" onClick={sendMsg} disabled={typing || !input.trim()}>→</button>
               </div>
             </Card>
           </div>
@@ -656,41 +1090,43 @@ function RevOsPage() {
 
       {tab === "deals" && (
         <Card>
-          <table className="rp-table">
-            <thead><tr><th>Company</th><th>Value</th><th>Stage</th><th>Close %</th><th>Priority</th><th>Score</th></tr></thead>
-            <tbody>
-              {[
-                ["Finbridge Capital","£240K","NEGOTIATE","emerald","82%","CRITICAL","rose",87],
-                ["CloudStack Inc",   "£195K","QUALIFY",  "sky",   "34%","HIGH",    "sky", 55],
-                ["Synthex Labs",     "£185K","PROPOSAL", "violet","65%","HIGH",    "sky", 79],
-                ["Acme Technologies","£120K","QUALIFY",  "amber", "58%","MED",     "amber",71],
-                ["Orbital SaaS",     "£98K", "QUALIFY",  "amber", "47%","MED",     "amber",58],
-                ["Meridian Health",  "£67K", "PROSPECT", "rose",  "18%","LOW",     "ghost",44],
-              ].map(([co,val,stage,sc,pct,pri,pc,score]) => (
-                <tr key={co}>
-                  <td><strong>{co}</strong></td>
-                  <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{val}</td>
-                  <td><Tag color={sc}>{stage}</Tag></td>
-                  <td style={{fontFamily:"var(--ff-mono)",color:parseFloat(pct)>=60?"var(--sky)":"var(--muted)"}}>{pct}</td>
-                  <td><Tag color={pc}>{pri}</Tag></td>
-                  <td><ScoreBar pct={score} color={score>=70?"var(--sky)":score>=50?"var(--amber)":"var(--rose)"} width={48}/></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {leads.length === 0
+            ? <p style={{fontSize:12,color:"var(--muted)",textAlign:"center",padding:24}}>No deals loaded. Use the Upload tab to import pipeline data.</p>
+            : (
+              <table className="rp-table">
+                <thead><tr><th>Company</th><th>Value</th><th>Stage</th><th>Close %</th><th>Priority</th><th>Score</th></tr></thead>
+                <tbody>
+                  {leads.map(l => (
+                    <tr key={l.co}>
+                      <td><strong>{l.co}</strong></td>
+                      <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{l.val}</td>
+                      <td><Tag color={l.stageColor}>{l.stage}</Tag></td>
+                      <td style={{fontFamily:"var(--ff-mono)",color:l.score>=60?"var(--sky)":"var(--muted)"}}>{l.score}%</td>
+                      <td><Tag color={l.priColor}>{l.pri}</Tag></td>
+                      <td><ScoreBar pct={l.score} color={l.score>=70?"var(--sky)":l.score>=50?"var(--amber)":"var(--rose)"} width={48}/></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
+          }
         </Card>
       )}
 
       {tab === "upload" && (
         <Card style={{maxWidth:580}}>
           <CardTitle>Import Deal CSV</CardTitle>
-          <textarea className="rp-upload-area" defaultValue={`Company,Contact,Deal Value,Stage,Industry\nFinbridge Capital,Marcus Webb,240000,Negotiation,Finance\nSynthex Labs,Priya Nair,185000,Proposal,Tech & SaaS`} />
+          {!hasKey() && <NoKeyWarning />}
+          <textarea className="rp-upload-area" value={csvInput} onChange={e => setCsvInput(e.target.value)} />
           <div style={{marginTop:11,display:"flex",gap:9,alignItems:"center"}}>
-            <button className="rp-btn btn-sky">⬆ Upload & Score</button>
-            <button className="rp-btn btn-ghost">🗑 Clear Deals</button>
+            <button className="rp-btn btn-sky" onClick={uploadAndScore} disabled={scoring || !csvInput.trim()}>
+              {scoring ? <><Spinner /> Scoring leads…</> : "⬆ Upload & Score"}
+            </button>
+            <button className="rp-btn btn-ghost" onClick={() => setCsvInput("")}>🗑 Clear</button>
           </div>
+          {scoreErr && <div className="rp-err">{scoreErr}</div>}
           <div style={{marginTop:13,padding:"9px 12px",background:"rgba(14,165,233,.06)",border:"1px solid rgba(14,165,233,.15)",borderRadius:8,fontSize:12,color:"var(--muted)"}}>
-            Accepts flexible headers — <span style={{color:"var(--sky)",fontFamily:"var(--ff-mono)"}}>company/account/organisation</span>, <span style={{color:"var(--sky)",fontFamily:"var(--ff-mono)"}}>deal value/ARR/budget</span>. Currency symbols stripped automatically.
+            Accepts flexible headers — <span style={{color:"var(--sky)",fontFamily:"var(--ff-mono)"}}>company/account/organisation</span>, <span style={{color:"var(--sky)",fontFamily:"var(--ff-mono)"}}>deal value/ARR/budget</span>. Claude scores and prioritises each lead automatically.
           </div>
         </Card>
       )}
@@ -698,41 +1134,8 @@ function RevOsPage() {
   );
 }
 
-function LeadsPage() {
-  return (
-    <div className="rp-fade">
-      <div style={{display:"flex",gap:10,marginBottom:18,alignItems:"center"}}>
-        <span className="rp-chip chip-sky">47 leads</span>
-        <span className="rp-chip chip-emerald">23 scoring ≥ 45</span>
-        <span style={{marginLeft:"auto",fontSize:11,color:"var(--muted)"}}>
-          Use <span style={{color:"var(--sky)"}}>Relay</span> to generate new leads with AI
-        </span>
-      </div>
-      <Card>
-        <table className="rp-table">
-          <thead><tr><th>Company</th><th>Contact</th><th>Value</th><th>Stage</th><th>Industry</th><th>Score</th><th>Priority</th></tr></thead>
-          <tbody>
-            {LEADS.map(l => (
-              <tr key={l.co}>
-                <td><strong>{l.co}</strong></td>
-                <td style={{color:"var(--muted)"}}>{l.contact}</td>
-                <td style={{color:"var(--emerald)",fontFamily:"var(--ff-mono)"}}>{l.val}</td>
-                <td><Tag color={l.stageColor}>{l.stage}</Tag></td>
-                <td style={{color:"var(--muted)"}}>{l.ind}</td>
-                <td><ScoreBar pct={l.score} color={l.score>=70?"var(--sky)":l.score>=50?"var(--amber)":"var(--rose)"} /></td>
-                <td><Tag color={l.priColor}>{l.pri}</Tag></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-    </div>
-  );
-}
-
 // ── Shell ──────────────────────────────────────────────────────────────────────
 
-// ── Tiered nav sections ──────────────────────────────────────────────────────
 const CORE_NAV = [
   { id:"dashboard", label:"Dashboard"  },
   { id:"pipeline",  label:"Pipeline"   },
@@ -762,17 +1165,27 @@ const PAGE_TITLES = {
   proposals:"Proposals", funnel:"Funnel Audit", reports:"Revenue Reports",
   decisions:"Decision Intelligence", revos:"Revenue OS", rivalintel:"Rival Intel",
 };
-const PAGES = {
-  dashboard: <DashboardPage/>, pipeline:  <PipelinePage/>,  leads:     <LeadsPage/>,
-  relay:     <RelayPage/>,     proposals: <ProposalsPage/>, funnel:    <FunnelPage/>,
-  reports:   <ReportsPage/>,   decisions: <DecisionsPage/>, revos:     <RevOsPage/>,
-  rivalintel:<RivalIntelPage/>,
-};
 
 export default function RevPilotPreview() {
-  const [page, setPage] = useState("revos");
+  const [page, setPage]     = useState("revos");
+  const [leads, setLeads]   = useState(INITIAL_LEADS);
   const [collapsed, setCollapsed] = useState({ tools: true, insights: true, reporting: true });
   const toggle = key => setCollapsed(s => ({ ...s, [key]: !s[key] }));
+
+  const totalEV = leads.reduce((s, l) => s + parseVal(l.val), 0);
+
+  const pageContent = {
+    dashboard:  <DashboardPage  leads={leads} />,
+    pipeline:   <PipelinePage   leads={leads} setLeads={setLeads} />,
+    leads:      <LeadsPage      leads={leads} />,
+    relay:      <RelayPage />,
+    proposals:  <ProposalsPage  leads={leads} />,
+    funnel:     <FunnelPage />,
+    reports:    <ReportsPage    leads={leads} />,
+    decisions:  <DecisionsPage  leads={leads} />,
+    revos:      <RevOsPage      leads={leads} setLeads={setLeads} />,
+    rivalintel: <RivalIntelPage />,
+  };
 
   const renderNav = items => items.map(n => (
     <button key={n.id}
@@ -787,25 +1200,18 @@ export default function RevPilotPreview() {
     <>
       <style>{css}</style>
       <div className="rp-root">
-        {/* Sidebar */}
         <div className="rp-sidebar">
           <div className="rp-logo">
             <div className="rp-logo-icon">⚡</div>
             Rev<span style={{color:"var(--sky)"}}>Pilot</span>
           </div>
 
-          {/* Scrollable nav area */}
           <div style={{flex:1,overflowY:"auto"}}>
-
-            {/* CORE — always expanded */}
             <div>
               <span className="rp-nav-group-label">Core</span>
               <nav className="rp-nav">{renderNav(CORE_NAV)}</nav>
             </div>
-
             <div className="rp-nav-sep" />
-
-            {/* TOOLS — collapsible */}
             <div>
               <button className="rp-nav-group-toggle" onClick={() => toggle("tools")}>
                 <span className="rp-nav-group-label-inline">Tools</span>
@@ -813,10 +1219,7 @@ export default function RevPilotPreview() {
               </button>
               {!collapsed.tools && <nav className="rp-nav">{renderNav(TOOLS_NAV)}</nav>}
             </div>
-
             <div className="rp-nav-sep" />
-
-            {/* INSIGHTS — collapsible */}
             <div>
               <button className="rp-nav-group-toggle" onClick={() => toggle("insights")}>
                 <span className="rp-nav-group-label-inline">Insights</span>
@@ -824,10 +1227,7 @@ export default function RevPilotPreview() {
               </button>
               {!collapsed.insights && <nav className="rp-nav">{renderNav(INSIGHTS_NAV)}</nav>}
             </div>
-
             <div className="rp-nav-sep" />
-
-            {/* REPORTING — collapsible */}
             <div>
               <button className="rp-nav-group-toggle" onClick={() => toggle("reporting")}>
                 <span className="rp-nav-group-label-inline">Reporting</span>
@@ -835,16 +1235,12 @@ export default function RevPilotPreview() {
               </button>
               {!collapsed.reporting && <nav className="rp-nav">{renderNav(REPORTING_NAV)}</nav>}
             </div>
-
             <div className="rp-nav-sep" />
-
-            {/* SYSTEM — placeholder items, always visible but disabled */}
             <div>
               <span className="rp-nav-group-label">System</span>
               <nav className="rp-nav">{renderNav(SYSTEM_NAV)}</nav>
             </div>
-
-          </div>{/* end scrollable nav */}
+          </div>
 
           <div className="rp-sidebar-footer">
             <div className="rp-ai-badge">
@@ -857,19 +1253,17 @@ export default function RevPilotPreview() {
           </div>
         </div>
 
-        {/* Main */}
         <div className="rp-main">
           <div className="rp-topbar">
             <div className="rp-page-title">{PAGE_TITLES[page]}</div>
             <div className="rp-chips">
               <span className="rp-chip chip-emerald">● Live</span>
-              <span className="rp-chip chip-sky">£2.41M Pipeline</span>
+              <span className="rp-chip chip-sky">{fmtVal(totalEV)} Pipeline</span>
               <span className="rp-chip chip-violet">✦ AI On</span>
             </div>
           </div>
-          {/* rp-relay-panel removes padding so Relay renders flush */}
           <div className={`rp-content${page==="relay"?" rp-relay-panel":""}`}>
-            {PAGES[page]}
+            {pageContent[page]}
           </div>
         </div>
       </div>
